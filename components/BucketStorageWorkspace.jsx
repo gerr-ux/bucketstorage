@@ -897,6 +897,4 @@ export default function BucketStorageWorkspace() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <form onSubmit={handleCreateFolder} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+            <form onSubmit={handleCreateFolder} className="space-y-
