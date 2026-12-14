@@ -245,6 +245,7 @@ export default function BucketStorageWorkspace() {
     if (!fileList || fileList.length === 0 || !selectedBucketId) return;
     setUploading(true);
     let successCount = 0;
+    const uploadedRecords = [];
 
     for (const file of Array.from(fileList)) {
       const formData = new FormData();
@@ -264,6 +265,13 @@ export default function BucketStorageWorkspace() {
           showToast(`${file.name}: ${data.error || "Gagal diunggah"}`, "error");
         } else {
           successCount += 1;
+          if (data.file) {
+            uploadedRecords.push({
+              ...data.file,
+              bucket_slug: activeBucket?.slug || "",
+              folder_name: currentFolder?.name || null
+            });
+          }
         }
       } catch {
         showToast(`Gagal mengunggah ${file.name}.`, "error");
@@ -272,7 +280,25 @@ export default function BucketStorageWorkspace() {
 
     setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
+
     if (successCount > 0) {
+      if (!searchQuery.trim() && uploadedRecords.length > 0) {
+        const matchingHere = uploadedRecords.filter(
+          (item) =>
+            String(item.bucket_id) === String(selectedBucketId) &&
+            (currentFolderId
+              ? String(item.folder_id) === String(currentFolderId)
+              : item.folder_id == null)
+        );
+        if (matchingHere.length > 0) {
+          setFiles((prev) => {
+            const existingIds = new Set(prev.map((p) => String(p.id)));
+            const fresh = matchingHere.filter((m) => !existingIds.has(String(m.id)));
+            return [...fresh, ...prev];
+          });
+        }
+      }
+
       await Promise.all([fetchStorageItems(), fetchBuckets()]);
       const targetName = currentFolder?.name || activeBucket?.slug || "bucket";
       showToast(`${successCount} berkas berhasil diunggah ke ${targetName}.`);
