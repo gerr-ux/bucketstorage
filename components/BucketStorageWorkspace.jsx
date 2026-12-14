@@ -897,4 +897,126 @@ export default function BucketStorageWorkspace() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <form onSubmit={handleCreateFolder} className="space-y-
+            <form onSubmit={handleCreateFolder} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Nama Folder
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  placeholder="contoh: Semester_1"
+                  className="w-full px-3.5 py-2 text-sm border border-stone-200 rounded-xl focus:outline-none focus:border-orange-600"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewFolderModal(false)}
+                  className="px-4 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-xs font-semibold text-white"
+                >
+                  Buat Folder
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 bg-stone-900/45 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-stone-200 shadow-xl max-w-sm w-full p-6">
+            <h3 className="text-base font-bold text-stone-900 mb-2">Konfirmasi Hapus</h3>
+            <p className="text-xs text-stone-600 mb-5">
+              Yakin ingin menghapus {confirmDelete.type}{" "}
+              <strong className="text-stone-900">{confirmDelete.name}</strong>? Tindakan ini tidak
+              dapat dibatalkan.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setConfirmDelete(null)}
+                className="px-4 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+              >
+                Batal
+              </button>
+              <button
+                onClick={executeDelete}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-xs font-semibold text-white"
+              >
+                Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {previewFile && (
+        <div className="fixed inset-0 z-50 bg-stone-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-stone-200 shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-stone-900 truncate">{previewFile.name}</h3>
+                <p className="text-[11px] text-stone-400">
+                  {formatBytes(previewFile.size_bytes)} • {previewFile.mime_type || "Berkas"}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={`/api/files/${previewFile.id}?mode=download`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-xs font-semibold text-stone-700"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download</span>
+                </a>
+                <button
+                  onClick={() => setPreviewFile(null)}
+                  className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-stone-50 p-4 overflow-auto flex items-center justify-center">
+              {(previewFile.mime_type || "").startsWith("image/") ||
+              ["jpg", "jpeg", "png", "webp"].includes((previewFile.extension || "").toLowerCase()) ? (
+                <img
+                  src={`/api/files/${previewFile.id}?mode=inline`}
+                  alt={previewFile.name}
+                  className="max-h-[65vh] w-auto rounded-xl shadow-sm object-contain"
+                />
+              ) : (previewFile.mime_type || "").includes("pdf") ||
+                (previewFile.extension || "").toLowerCase() === "pdf" ? (
+                <iframe
+                  src={`/api/files/${previewFile.id}?mode=inline`}
+                  title={previewFile.name}
+                  className="w-full h-[65vh] rounded-xl border border-stone-200 bg-white"
+                />
+              ) : (
+                <div className="text-center py-10">
+                  <p className="text-sm font-medium text-stone-600 mb-3">
+                    Pratinjau langsung belum tersedia untuk tipe file ini.
+                  </p>
+                  <a
+                    href={`/api/files/${previewFile.id}?mode=download`}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-xs font-semibold text-white"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Unduh Berkas</span>
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
