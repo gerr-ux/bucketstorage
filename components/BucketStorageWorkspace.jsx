@@ -133,47 +133,50 @@ export default function BucketStorageWorkspace() {
     }
   }, [showToast]);
 
-  const fetchStorageItems = useCallback(async () => {
-    if (!selectedBucketId && !searchAllBuckets) {
-      setFolders([]);
-      setFiles([]);
-      return;
-    }
-    setLoadingItems(true);
-    try {
-      const params = new URLSearchParams();
-      if (!searchAllBuckets && selectedBucketId) {
-        params.set("bucketId", String(selectedBucketId));
-      }
-      if (searchQuery.trim()) {
-        params.set("q", searchQuery.trim());
-      } else if (currentFolderId != null) {
-        params.set("parentId", String(currentFolderId));
-      }
-
-      const res = await fetch(`/api/storage?${params.toString()}`, { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Gagal memuat isi penyimpanan.", "error");
+ const fetchStorageItems = useCallback(
+    async (overrideFolderId = undefined) => {
+      if (!selectedBucketId && !searchAllBuckets) {
+        setFolders([]);
+        setFiles([]);
         return;
       }
-      setFolders(data.folders || []);
-      setFiles(data.files || []);
-    } catch {
-      showToast("Gagal memuat isi penyimpanan.", "error");
-    } finally {
-      setLoadingItems(false);
-    }
-  }, [selectedBucketId, searchAllBuckets, searchQuery, currentFolderId, showToast]);
+      const targetFolderId =
+        overrideFolderId !== undefined ? overrideFolderId : currentFolderId;
 
-  useEffect(() => {
-    fetchBuckets();
-  }, [fetchBuckets]);
+      setLoadingItems(true);
+      try {
+        const params = new URLSearchParams();
+        if (!searchAllBuckets && selectedBucketId) {
+          params.set("bucketId", String(selectedBucketId));
+        }
+        if (searchQuery.trim()) {
+          params.set("q", searchQuery.trim());
+        } else if (targetFolderId != null) {
+          params.set("parentId", String(targetFolderId));
+        }
+
+        const res = await fetch(`/api/storage?${params.toString()}`, {
+          cache: "no-store"
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || "Gagal memuat isi penyimpanan.", "error");
+          return;
+        }
+        setFolders(data.folders || []);
+        setFiles(data.files || []);
+      } catch {
+        showToast("Gagal memuat isi penyimpanan.", "error");
+      } finally {
+        setLoadingItems(false);
+      }
+    },
+    [selectedBucketId, searchAllBuckets, searchQuery, currentFolderId, showToast]
+  );
 
   useEffect(() => {
     fetchStorageItems();
   }, [fetchStorageItems]);
-
   function handleSelectBucket(bucketId) {
     setSelectedBucketId(bucketId);
     setFolderStack([]);
@@ -676,10 +679,11 @@ export default function BucketStorageWorkspace() {
                         className="group bg-white border border-stone-200 hover:border-orange-300 rounded-xl p-3.5 flex items-center justify-between gap-2 transition-all hover:shadow-xs"
                       >
                         <button
-                          onClick={() => {
-                            setSearchQuery("");
-                            setFolderStack((prev) => [...prev, { id: folder.id, name: folder.name }]);
-                          }}
+                         onClick={() => {
+  setSearchQuery("");
+  setFolderStack((prev) => [...prev, { id: folder.id, name: folder.name }]);
+  fetchStorageItems(folder.id);
+}}
                           className="flex items-center gap-3 min-w-0 flex-1 text-left"
                         >
                           <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
