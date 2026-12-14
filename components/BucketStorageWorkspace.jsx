@@ -307,6 +307,9 @@ export default function BucketStorageWorkspace() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
+        if (type === "file" && res.status === 404) {
+          setFiles((prev) => prev.filter((item) => String(item.id) !== String(id)));
+        }
         showToast(data.error || `Gagal menghapus ${name}.`, "error");
         return;
       }
