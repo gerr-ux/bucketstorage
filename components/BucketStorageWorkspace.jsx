@@ -147,11 +147,13 @@ export default function BucketStorageWorkspace() {
       }
       if (searchQuery.trim()) {
         params.set("q", searchQuery.trim());
-      } else if (currentFolderId) {
+      } else if (currentFolderId != null) {
         params.set("parentId", String(currentFolderId));
       }
 
-      const res = await fetch(`/api/storage?${params.toString()}`, { cache: "no-store" });
+      const res = await fetch(`/api/storage?${params.toString()}`, {
+        cache: "no-store"
+      });
       const data = await res.json();
       if (!res.ok) {
         showToast(data.error || "Gagal memuat isi penyimpanan.", "error");
@@ -167,16 +169,8 @@ export default function BucketStorageWorkspace() {
   }, [selectedBucketId, searchAllBuckets, searchQuery, currentFolderId, showToast]);
 
   useEffect(() => {
-    fetchBuckets();
-  }, [fetchBuckets]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchStorageItems();
-    }, 120);
-    return () => clearTimeout(timer);
+    fetchStorageItems();
   }, [fetchStorageItems]);
-
   function handleSelectBucket(bucketId) {
     setSelectedBucketId(bucketId);
     setFolderStack([]);
