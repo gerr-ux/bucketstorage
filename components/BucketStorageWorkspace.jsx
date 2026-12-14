@@ -281,29 +281,19 @@ export default function BucketStorageWorkspace() {
     setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
 
-    if (successCount > 0) {
+   if (successCount > 0) {
       if (!searchQuery.trim() && uploadedRecords.length > 0) {
-        const matchingHere = uploadedRecords.filter(
-          (item) =>
-            String(item.bucket_id) === String(selectedBucketId) &&
-            (currentFolderId
-              ? String(item.folder_id) === String(currentFolderId)
-              : item.folder_id == null)
-        );
-        if (matchingHere.length > 0) {
-          setFiles((prev) => {
-            const existingIds = new Set(prev.map((p) => String(p.id)));
-            const fresh = matchingHere.filter((m) => !existingIds.has(String(m.id)));
-            return [...fresh, ...prev];
-          });
-        }
+        setFiles((prev) => {
+          const existingIds = new Set(prev.map((p) => String(p.id)));
+          const fresh = uploadedRecords.filter((m) => !existingIds.has(String(m.id)));
+          return [...fresh, ...prev];
+        });
       }
 
-      await Promise.all([fetchStorageItems(), fetchBuckets()]);
+      await fetchBuckets();
       const targetName = currentFolder?.name || activeBucket?.slug || "bucket";
       showToast(`${successCount} berkas berhasil diunggah ke ${targetName}.`);
     }
-  }
 
   async function executeDelete() {
     if (!confirmDelete) return;
