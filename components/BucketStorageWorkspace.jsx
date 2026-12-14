@@ -104,11 +104,12 @@ export default function BucketStorageWorkspace() {
   }, []);
 
   const activeBucket = useMemo(
-    () => buckets.find((b) => b.id === selectedBucketId) || null,
+    () => buckets.find((b) => String(b.id) === String(selectedBucketId)) || null,
     [buckets, selectedBucketId]
   );
 
   const currentFolder = folderStack.length > 0 ? folderStack[folderStack.length - 1] : null;
+  const currentFolderId = currentFolder?.id ?? null;
 
   const totalUsedBytes = useMemo(
     () => buckets.reduce((acc, b) => acc + Number(b.total_bytes || 0), 0),
@@ -122,7 +123,7 @@ export default function BucketStorageWorkspace() {
       const list = data.buckets || [];
       setBuckets(list);
       setSelectedBucketId((prev) => {
-        if (prev && list.some((b) => b.id === prev)) return prev;
+        if (prev && list.some((b) => String(b.id) === String(prev))) return prev;
         return list.length > 0 ? list[0].id : null;
       });
     } catch {
@@ -146,12 +147,16 @@ export default function BucketStorageWorkspace() {
       }
       if (searchQuery.trim()) {
         params.set("q", searchQuery.trim());
-      } else if (currentFolder) {
-        params.set("parentId", String(currentFolder.id));
+      } else if (currentFolderId) {
+        params.set("parentId", String(currentFolderId));
       }
 
       const res = await fetch(`/api/storage?${params.toString()}`, { cache: "no-store" });
       const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Gagal memuat isi penyimpanan.", "error");
+        return;
+      }
       setFolders(data.folders || []);
       setFiles(data.files || []);
     } catch {
@@ -159,7 +164,7 @@ export default function BucketStorageWorkspace() {
     } finally {
       setLoadingItems(false);
     }
-  }, [selectedBucketId, searchAllBuckets, searchQuery, currentFolder, showToast]);
+  }, [selectedBucketId, searchAllBuckets, searchQuery, currentFolderId, showToast]);
 
   useEffect(() => {
     fetchBuckets();
@@ -168,7 +173,7 @@ export default function BucketStorageWorkspace() {
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchStorageItems();
-    }, 150);
+    }, 120);
     return () => clearTimeout(timer);
   }, [fetchStorageItems]);
 
@@ -218,7 +223,7 @@ export default function BucketStorageWorkspace() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           bucketId: selectedBucketId,
-          parentId: currentFolder ? currentFolder.id : null,
+          parentId: currentFolderId,
           name: newFolderName
         })
       });
@@ -245,8 +250,8 @@ export default function BucketStorageWorkspace() {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("bucketId", String(selectedBucketId));
-      if (currentFolder?.id) {
-        formData.append("folderId", String(currentFolder.id));
+      if (currentFolderId) {
+        formData.append("folderId", String(currentFolderId));
       }
 
       try {
@@ -287,7 +292,7 @@ export default function BucketStorageWorkspace() {
           ? `/api/folders/${id}`
           : `/api/files/${id}`;
 
-      const res = await fetch(endpoint, { method: "DELETE" });
+      const res = await fetch(endpoint, { method: "DELETE", cache: "no-store" });
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
@@ -295,13 +300,22 @@ export default function BucketStorageWorkspace() {
         return;
       }
 
-      if (type === "bucket" && selectedBucketId === id) {
-        setSelectedBucketId(null);
-        setFolderStack([]);
+      if (type === "file") {
+        setFiles((prev) => prev.filter((item) => String(item.id) !== String(id)));
+      } else if (type === "folder") {
+        setFolders((prev) => prev.filter((item) => String(item.id) !== String(id)));
+      } else if (type === "bucket") {
+        setBuckets((prev) => prev.filter((item) => String(item.id) !== String(id)));
+        if (String(selectedBucketId) === String(id)) {
+          setSelectedBucketId(null);
+          setFolderStack([]);
+        }
       }
 
       await Promise.all([fetchBuckets(), fetchStorageItems()]);
-      showToast(`${type === "bucket" ? "Bucket" : type === "folder" ? "Folder" : "File"} '${name}' dihapus.`);
+      showToast(
+        `${type === "bucket" ? "Bucket" : type === "folder" ? "Folder" : "File"} '${name}' dihapus.`
+      );
     } catch {
       showToast("Gagal memproses penghapusan.", "error");
     }
@@ -382,7 +396,8 @@ export default function BucketStorageWorkspace() {
               <div className="text-xs text-stone-400 px-3 py-4">Memuat daftar bucket...</div>
             ) : (
               buckets.map((bucket) => {
-                const isActive = bucket.id === selectedBucketId && !searchAllBuckets;
+                const isActive =
+                  String(bucket.id) === String(selectedBucketId) && !searchAllBuckets;
                 const itemTotal = Number(bucket.folder_count || 0) + Number(bucket.file_count || 0);
                 return (
                   <button
