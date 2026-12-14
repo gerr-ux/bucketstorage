@@ -4,11 +4,13 @@ import { ensureDatabaseReady } from "@/lib/seed";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request, { params }) {
+export async function GET(request, context) {
   try {
     await ensureDatabaseReady();
-    const fileId = Number(params.id);
-    if (!fileId) {
+    const resolvedParams = await context.params;
+    const fileId = Number(resolvedParams?.id);
+
+    if (!Number.isInteger(fileId) || fileId <= 0) {
       return NextResponse.json({ error: "ID file tidak valid." }, { status: 400 });
     }
 
@@ -30,14 +32,15 @@ export async function GET(request, { params }) {
 
     const buffer = Buffer.from(record.file_data, "base64");
     const disposition = mode === "inline" ? "inline" : "attachment";
+    const safeName = encodeURIComponent(record.name || "file");
 
     return new NextResponse(buffer, {
       status: 200,
       headers: {
         "Content-Type": record.mime_type || "application/octet-stream",
-        "Content-Disposition": `${disposition}; filename="${encodeURIComponent(record.name)}"`,
-        "Content-Length": String(buffer.length)
-      }
+        "Content-Disposition": `${disposition}; filename="${safeName}"`,
+        "Content-Length": String(buffer.length),
+      },
     });
   } catch (error) {
     console.error("GET /api/files/[id] error:", error);
@@ -45,17 +48,28 @@ export async function GET(request, { params }) {
   }
 }
 
-export async function DELETE(request, { params }) {
+export async function DELETE(request, context) {
   try {
     await ensureDatabaseReady();
-    const fileId = Number(params.id);
-    if (!fileId) {
+    const resolvedParams = await context.params;
+    const fileId = Number(resolvedParams?.id);
+
+    if (!Number.isInteger(fileId) || fileId <= 0) {
       return NextResponse.json({ error: "ID file tidak valid." }, { status: 400 });
     }
 
     const sql = getSql();
-    await sql`DELETE FROM files WHERE id = ${fileId}`;
-    return NextResponse.json({ message: "File berhasil dihapus." });
+    const deleted = await sql`
+      DELETE FROM files
+      WHERE id = ${fileId}
+      RETURNING id
+    `;
+
+    if (deleted.length === 0) {
+      return NextResponse.json({ error: "File tidak ditemukan atau sudah terhapus." }, { status: 404 });
+    }
+
+    return NextResponse.json({ message: "File berhasil dihapus.", id: deleted[0].id });
   } catch (error) {
     console.error("DELETE /api/files/[id] error:", error);
     return NextResponse.json({ error: "Gagal menghapus file." }, { status: 500 });
