@@ -151,9 +151,7 @@ export default function BucketStorageWorkspace() {
         params.set("parentId", String(currentFolderId));
       }
 
-      const res = await fetch(`/api/storage?${params.toString()}`, {
-        cache: "no-store"
-      });
+      const res = await fetch(`/api/storage?${params.toString()}`, { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) {
         showToast(data.error || "Gagal memuat isi penyimpanan.", "error");
@@ -169,8 +167,13 @@ export default function BucketStorageWorkspace() {
   }, [selectedBucketId, searchAllBuckets, searchQuery, currentFolderId, showToast]);
 
   useEffect(() => {
+    fetchBuckets();
+  }, [fetchBuckets]);
+
+  useEffect(() => {
     fetchStorageItems();
   }, [fetchStorageItems]);
+
   function handleSelectBucket(bucketId) {
     setSelectedBucketId(bucketId);
     setFolderStack([]);
@@ -245,7 +248,7 @@ export default function BucketStorageWorkspace() {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("bucketId", String(selectedBucketId));
-      if (currentFolderId) {
+      if (currentFolderId != null) {
         formData.append("folderId", String(currentFolderId));
       }
 
@@ -363,7 +366,6 @@ export default function BucketStorageWorkspace() {
         />
       )}
 
-      {/* Warm Stone Sidebar + Terracotta Accent */}
       <aside
         className={`fixed lg:static inset-y-0 left-0 z-40 w-72 bg-[#F5F5F4] border-r border-stone-200 flex flex-col justify-between transition-transform duration-200 ${
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
@@ -471,7 +473,6 @@ export default function BucketStorageWorkspace() {
         </div>
       </aside>
 
-      {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="bg-white border-b border-stone-200 px-4 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
           <div className="flex items-center gap-2 min-w-0">
@@ -813,7 +814,6 @@ export default function BucketStorageWorkspace() {
         </main>
       </div>
 
-      {/* Modal Buat Bucket */}
       {showNewBucketModal && (
         <div className="fixed inset-0 z-50 bg-stone-900/45 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-stone-200 shadow-xl max-w-md w-full p-6">
@@ -872,7 +872,6 @@ export default function BucketStorageWorkspace() {
         </div>
       )}
 
-      {/* Modal Buat Folder */}
       {showNewFolderModal && (
         <div className="fixed inset-0 z-50 bg-stone-900/45 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-stone-200 shadow-xl max-w-md w-full p-6">
@@ -919,7 +918,6 @@ export default function BucketStorageWorkspace() {
         </div>
       )}
 
-      {/* Modal Konfirmasi Hapus */}
       {confirmDelete && (
         <div className="fixed inset-0 z-50 bg-stone-900/45 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-stone-200 shadow-xl max-w-sm w-full p-6">
@@ -947,7 +945,6 @@ export default function BucketStorageWorkspace() {
         </div>
       )}
 
-      {/* Modal Preview File */}
       {previewFile && (
         <div className="fixed inset-0 z-50 bg-stone-900/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-stone-200 shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
